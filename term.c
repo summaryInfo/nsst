@@ -426,6 +426,11 @@ static void term_do_reset(struct term *term, bool hard) {
 
         window_set_title(win, target_icon_label | target_title, NULL,
                          term->mode.utf8 || term->mode.title_set_utf8);
+
+        term->mode.title_set_hex = false;
+        term->mode.title_query_hex = false;
+        term->mode.title_set_utf8 = window_cfg(win)->utf8;
+        term->mode.title_query_utf8 = window_cfg(win)->utf8;
     } else {
         screen_load_cursor_position(scr, cx, cy, cpending);
     }
