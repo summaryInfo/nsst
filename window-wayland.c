@@ -1484,6 +1484,9 @@ static void handle_keyboard_key(void *data, struct wl_keyboard *wl_keyboard, uin
         if (win->autorepeat)
             seat_start_autorepeat(seat, key);
         handle_keydown(win, seat->keyboard.xkb_state, key);
+    } else if (state == WL_KEYBOARD_KEY_STATE_REPEATED) {
+        seat_stop_autorepeat(seat, key);
+        handle_keydown(win, seat->keyboard.xkb_state, key);
     } else {
         if (win->autorepeat)
             seat_stop_autorepeat(seat, key);
