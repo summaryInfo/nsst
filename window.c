@@ -653,6 +653,11 @@ static void dump_window_geometry(struct window *win) {
 
     if (win->cfg.save_geometry_if_changed && !win->geometry_changed) return;
 
+    if (pvtbl->has_error()) {
+        warn("Connection error, skipping geometry dump");
+        return;
+    }
+
     char path[PATH_MAX];
     snprintf(path, sizeof path, "%s.%d", win->cfg.save_geometry_path, getpid());
 
