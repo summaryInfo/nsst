@@ -727,8 +727,10 @@ static void selection_changed(struct selection_state *sel, struct screen *scr, u
 
     /* If we have not moved a mouse but have double/tripple clicked,
      * change the state of selection to state_sel_progress anyways,
-     * since we have selected something. */
-    sel->state = sel->snap_start != snap_none && state == state_sel_pressed ? state_sel_progress : state;
+     * since we have selected something. Also make selection progress
+     * if we will keep the old selection with Ctrl+Click */
+    sel->state = state == state_sel_pressed && (sel->snap_start != snap_none ||
+                 ((sel->state != state_sel_none && sel->state != state_sel_pressed) && modifiers & mask_control)) ? state_sel_progress : state;
     sel->rectangular = rectangular;
     replace_handle(&sel->end, &pos);
 
