@@ -127,7 +127,13 @@ struct line_span screen_view(struct screen *scr) {
 }
 
 struct line_span screen_top(struct screen *scr) {
-    return scr->top_line.s;
+    /* top_line always refer to the main screen,
+     * while altscreen does not have a scrollback,
+     * so handle the later case directly */
+    if (scr->mode.altscreen)
+        return scr->screen[0];
+    else
+        return scr->top_line.s;
 }
 
 struct line_span screen_span(struct screen *scr, ssize_t y) {
