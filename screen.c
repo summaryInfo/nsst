@@ -308,6 +308,8 @@ void screen_select_all(struct screen *scr) {
 }
 
 void screen_scroll_view_top(struct screen *scr) {
+    if (scr->mode.altscreen) return;
+
     bool old_viewr = line_span_cmpeq(&scr->view_pos.s, scr->screen);
 
     replace_handle(&scr->view_pos, &(struct line_span) { .line = scr->top_line.s.line });
