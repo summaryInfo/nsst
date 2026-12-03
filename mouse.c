@@ -1163,7 +1163,7 @@ void mouse_handle_input(struct term *term, struct mouse_event ev) {
                 window_set_clip(sel->win, selection_data(sel), sel->targ);
             } else {
                 update_active_uri(scr, sel->win, &ev);
-                sel->state = state_sel_none;
+                selection_clear(sel, false);
             }
         }
         break;
