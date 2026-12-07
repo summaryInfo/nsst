@@ -1569,6 +1569,11 @@ void screen_insert_cells(struct screen *scr, int16_t n) {
 
         struct line_span *line = &scr->screen[scr->c.y];
 
+        if (view_selection_intersects(&scr->sstate, line, scr->c.x, max_x)) {
+            screen_damage_selection(scr);
+            selection_clear(&scr->sstate, false);
+        }
+
         ssize_t tail = line->width - scr->c.x;
         if (tail > 0) {
             screen_adjust_line(scr, scr->c.y, MIN(line->width + n, max_x));
@@ -1586,11 +1591,6 @@ void screen_insert_cells(struct screen *scr, int16_t n) {
         }
 
         screen_erase(scr, scr->c.x, scr->c.y, scr->c.x + n, scr->c.y + 1, false);
-
-        if (view_selection_intersects(&scr->sstate, line, max_x - n, max_x)) {
-            screen_damage_selection(scr);
-            selection_clear(&scr->sstate, false);
-        }
     }
 
     screen_reset_pending(scr);
@@ -1604,6 +1604,11 @@ void screen_delete_cells(struct screen *scr, int16_t n) {
         if (n <= 0) return;
 
         struct line_span *line = &scr->screen[scr->c.y];
+
+        if (view_selection_intersects(&scr->sstate, line, scr->c.x, max_x)) {
+            screen_damage_selection(scr);
+            selection_clear(&scr->sstate, false);
+        }
 
         ssize_t tail = line->width - scr->c.x;
         if (tail > 0) {
@@ -1628,11 +1633,6 @@ void screen_delete_cells(struct screen *scr, int16_t n) {
         }
 
         screen_erase(scr, max_x - n, scr->c.y, max_x, scr->c.y + 1, false);
-
-        if (view_selection_intersects(&scr->sstate, line, scr->c.x, scr->c.x + n)) {
-            screen_damage_selection(scr);
-            selection_clear(&scr->sstate, false);
-        }
     }
 
     screen_reset_pending(scr);
