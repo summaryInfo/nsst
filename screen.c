@@ -998,34 +998,33 @@ static inline void prep_lines(struct screen *scr, ssize_t xs, ssize_t ys, ssize_
 }
 
 FORCEINLINE
-static inline void screen_rect_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool erase) {
-    *xs = MAX(screen_min_ox(scr), MIN(*xs, screen_max_ox(scr) - 1));
-    *xe = MAX(screen_min_ox(scr), MIN(*xe, screen_max_ox(scr)));
-    *ys = MAX(screen_min_oy(scr), MIN(*ys, screen_max_oy(scr) - 1));
-    *ye = MAX(screen_min_oy(scr), MIN(*ye, screen_max_oy(scr)));
-
-    prep_lines(scr, *xs, *ys, *xe, *ye, erase);
-}
-
-FORCEINLINE
-static inline void screen_erase_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool origin, bool erase) {
-    if (origin) screen_rect_pre(scr, xs, ys, xe, ye, erase);
-    else {
+static inline void screen_rect_clamp(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool erase, bool origin) {
+    if (origin) {
+        *xs = MAX(screen_min_ox(scr), MIN(*xs, screen_max_ox(scr) - 1));
+        *xe = MAX(screen_min_ox(scr), MIN(*xe, screen_max_ox(scr)));
+        *ys = MAX(screen_min_oy(scr), MIN(*ys, screen_max_oy(scr) - 1));
+        *ye = MAX(screen_min_oy(scr), MIN(*ye, screen_max_oy(scr)));
+    } else {
         *xs = MAX(0, MIN(*xs, scr->width));
         *xe = MAX(0, MIN(*xe, scr->width));
         *ys = MAX(0, MIN(*ys, scr->height));
         *ye = MAX(0, MIN(*ye, scr->height));
-
-        prep_lines(scr, *xs, *ys, *xe, *ye, erase);
     }
+}
 
-    if (screen_at_bottom(scr))
-        window_delay_redraw(scr->win);
+FORCEINLINE
+static inline void screen_rect_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool erase, bool origin) {
+    screen_rect_clamp(scr, xs, ys, xe, ye, erase, origin);
+    prep_lines(scr, *xs, *ys, *xe, *ye, erase);
+}
 
+FORCEINLINE
+static inline void prep_selection(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye) {
     if (!selection_active(&scr->sstate)) return;
-    for (ssize_t y = *ys; y < *ye; y++) {
+
+    for (ssize_t y = ys; y < ye; y++) {
         ssize_t offset = scr->screen[y].offset;
-        if (selection_intersects(&scr->sstate, scr->screen[y].line, *xs + offset, *xe + offset)) {
+        if (selection_intersects(&scr->sstate, scr->screen[y].line, xs + offset, xe + offset)) {
             screen_damage_selection(scr);
             selection_clear(&scr->sstate, false);
             break;
@@ -1033,8 +1032,18 @@ static inline void screen_erase_pre(struct screen *scr, int16_t *xs, int16_t *ys
     }
 }
 
+FORCEINLINE
+static inline void screen_erase_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool origin, bool erase) {
+    screen_rect_pre(scr, xs, ys, xe, ye, erase, origin);
+
+    if (screen_at_bottom(scr))
+        window_delay_redraw(scr->win);
+
+    prep_selection(scr, *xs, *ys, *xe, *ye);
+}
+
 uint16_t screen_checksum(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, struct checksum_mode mode, bool nrcs) {
-    screen_rect_pre(scr, &xs, &ys, &xe, &ye, false);
+    screen_rect_pre(scr, &xs, &ys, &xe, &ye, false, true);
 
     // TODO Test this thing
 
@@ -1141,7 +1150,7 @@ void screen_apply_sgr(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, in
 }
 
 struct attr screen_common_sgr(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye) {
-    screen_rect_pre(scr, &xs, &ys, &xe, &ye, false);
+    screen_rect_pre(scr, &xs, &ys, &xe, &ye, false, true);
 
     struct attr common = *view_attr_at(&scr->screen[ys], xs);
     bool has_common_fg = 1, has_common_bg = 1, has_common_ul = 1;
