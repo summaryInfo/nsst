@@ -521,7 +521,8 @@ static void resize_altscreen(struct screen *scr, ssize_t width, ssize_t height) 
 
     if (scr->mode.altscreen) {
         scr->screen = screen;
-        prep_selection(scr, width, 0, INT16_MAX, minh);
+        if (scr->width > width)
+            prep_selection(scr, width, 0, scr->width, minh);
     }
 
     for (ssize_t i = 0; i < minh; i++) {
