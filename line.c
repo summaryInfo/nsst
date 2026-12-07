@@ -267,14 +267,16 @@ static void optimize_attributes(struct line *line) {
 
     used[line->pad_attrid / LONG_BITS] |= 1ULL << (line->pad_attrid % LONG_BITS);
 #if DEBUG_LINES
-    assert(line->pad_attrid < ATTRID_FIRST_REAL || line->pad_attrid <= line->attrs->caps);
+    assert(line->pad_attrid < ATTRID_FIRST_REAL ||
+           line->pad_attrid - ATTRID_FIRST_REAL < (uint64_t)line->attrs->caps);
 #endif
 
     for (ssize_t i = 0; i < line->size; i++) {
         uint64_t id = line->cell[i].attrid;
         used[id / LONG_BITS] |= 1ULL << (id % LONG_BITS);
 #if DEBUG_LINES
-        assert(id < ATTRID_FIRST_REAL || (int64_t)id <= line->attrs->caps);
+        assert(id < ATTRID_FIRST_REAL ||
+               id - ATTRID_FIRST_REAL < (uint64_t)line->attrs->caps);
 #endif
     }
 
