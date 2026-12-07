@@ -998,7 +998,7 @@ static inline void prep_lines(struct screen *scr, ssize_t xs, ssize_t ys, ssize_
 }
 
 FORCEINLINE
-static inline void screen_rect_clamp(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool erase, bool origin) {
+static inline void prep_bound(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool erase, bool origin) {
     if (origin) {
         *xs = MAX(screen_min_ox(scr), MIN(*xs, screen_max_ox(scr) - 1));
         *xe = MAX(screen_min_ox(scr), MIN(*xe, screen_max_ox(scr)));
@@ -1010,12 +1010,6 @@ static inline void screen_rect_clamp(struct screen *scr, int16_t *xs, int16_t *y
         *ys = MAX(0, MIN(*ys, scr->height));
         *ye = MAX(0, MIN(*ye, scr->height));
     }
-}
-
-FORCEINLINE
-static inline void screen_rect_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool erase, bool origin) {
-    screen_rect_clamp(scr, xs, ys, xe, ye, erase, origin);
-    prep_lines(scr, *xs, *ys, *xe, *ye, erase);
 }
 
 FORCEINLINE
@@ -1033,8 +1027,15 @@ static inline void prep_selection(struct screen *scr, int16_t xs, int16_t ys, in
 }
 
 FORCEINLINE
-static inline void screen_erase_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool origin, bool erase) {
-    screen_rect_pre(scr, xs, ys, xe, ye, erase, origin);
+static inline void screen_rect_read_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye) {
+    prep_bound(scr, xs, ys, xe, ye, false, true);
+    prep_lines(scr, *xs, *ys, *xe, *ye, false);
+}
+
+FORCEINLINE
+static inline void screen_rect_write_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool origin, bool erase) {
+    prep_bound(scr, xs, ys, xe, ye, erase, origin);
+    prep_lines(scr, *xs, *ys, *xe, *ye, erase);
 
     if (screen_at_bottom(scr))
         window_delay_redraw(scr->win);
@@ -1043,7 +1044,7 @@ static inline void screen_erase_pre(struct screen *scr, int16_t *xs, int16_t *ys
 }
 
 uint16_t screen_checksum(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, struct checksum_mode mode, bool nrcs) {
-    screen_rect_pre(scr, &xs, &ys, &xe, &ye, false, true);
+    screen_rect_read_pre(scr, &xs, &ys, &xe, &ye);
 
     // TODO Test this thing
 
@@ -1096,7 +1097,7 @@ uint16_t screen_checksum(struct screen *scr, int16_t xs, int16_t ys, int16_t xe,
 }
 
 void screen_reverse_sgr(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, struct attr *attr) {
-    screen_erase_pre(scr, &xs, &ys, &xe, &ye, true, false);
+    screen_rect_write_pre(scr, &xs, &ys, &xe, &ye, true, false);
     uint32_t mask = attr_mask(attr);
 
     bool rect = scr->mode.attr_ext_rectangle;
@@ -1121,7 +1122,7 @@ void screen_reverse_sgr(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, 
 }
 
 void screen_apply_sgr(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, struct attr *mask, struct attr *attr) {
-    screen_erase_pre(scr, &xs, &ys, &xe, &ye, true, false);
+    screen_rect_write_pre(scr, &xs, &ys, &xe, &ye, true, false);
     uint32_t mmsk = attr_mask(mask);
     uint32_t amsk = attr_mask(attr) & mmsk;
 
@@ -1150,7 +1151,7 @@ void screen_apply_sgr(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, in
 }
 
 struct attr screen_common_sgr(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye) {
-    screen_rect_pre(scr, &xs, &ys, &xe, &ye, false, true);
+    screen_rect_read_pre(scr, &xs, &ys, &xe, &ye);
 
     struct attr common = *view_attr_at(&scr->screen[ys], xs);
     bool has_common_fg = 1, has_common_bg = 1, has_common_ul = 1;
@@ -1217,7 +1218,7 @@ void screen_copy(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t
 }
 
 void screen_fill(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, bool origin, uint32_t ch) {
-    screen_erase_pre(scr, &xs, &ys, &xe, &ye, origin, ch == 0);
+    screen_rect_write_pre(scr, &xs, &ys, &xe, &ye, origin, ch == 0);
 
     for (; ys < ye; ys++) {
         struct line_span *line = &scr->screen[ys];
@@ -1258,7 +1259,7 @@ void screen_erase(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_
 }
 
 void screen_protective_erase(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, bool origin) {
-    screen_erase_pre(scr, &xs, &ys, &xe, &ye, origin, false);
+    screen_rect_write_pre(scr, &xs, &ys, &xe, &ye, origin, false);
 
     for (; ys < ye; ys++) {
         struct line_span *line = &scr->screen[ys];
@@ -1270,7 +1271,7 @@ void screen_protective_erase(struct screen *scr, int16_t xs, int16_t ys, int16_t
 }
 
 void screen_selective_erase(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, bool origin) {
-    screen_erase_pre(scr, &xs, &ys, &xe, &ye, origin, false);
+    screen_rect_write_pre(scr, &xs, &ys, &xe, &ye, origin, false);
 
     for (; ys < ye; ys++) {
         struct line_span *line = &scr->screen[ys];
