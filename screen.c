@@ -1025,7 +1025,7 @@ static inline void prep_lines(struct screen *scr, ssize_t xs, ssize_t ys, ssize_
 }
 
 FORCEINLINE
-static inline void prep_bound(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool erase, bool origin) {
+static inline void prep_bound(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool origin) {
     if (origin) {
         *xs = MAX(screen_min_ox(scr), MIN(*xs, screen_max_ox(scr) - 1));
         *xe = MAX(screen_min_ox(scr), MIN(*xe, screen_max_ox(scr)));
@@ -1041,13 +1041,13 @@ static inline void prep_bound(struct screen *scr, int16_t *xs, int16_t *ys, int1
 
 FORCEINLINE
 static inline void screen_rect_read_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye) {
-    prep_bound(scr, xs, ys, xe, ye, false, true);
+    prep_bound(scr, xs, ys, xe, ye, true);
     prep_lines(scr, *xs, *ys, *xe, *ye, false);
 }
 
 FORCEINLINE
 static inline void screen_rect_write_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool origin, bool erase) {
-    prep_bound(scr, xs, ys, xe, ye, erase, origin);
+    prep_bound(scr, xs, ys, xe, ye, origin);
     prep_selection(scr, *xs, *ys, *xe, *ye);
     prep_lines(scr, *xs, *ys, *xe, *ye, erase);
 
