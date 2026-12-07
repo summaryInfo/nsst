@@ -1035,12 +1035,11 @@ static inline void screen_rect_read_pre(struct screen *scr, int16_t *xs, int16_t
 FORCEINLINE
 static inline void screen_rect_write_pre(struct screen *scr, int16_t *xs, int16_t *ys, int16_t *xe, int16_t *ye, bool origin, bool erase) {
     prep_bound(scr, xs, ys, xe, ye, erase, origin);
+    prep_selection(scr, *xs, *ys, *xe, *ye);
     prep_lines(scr, *xs, *ys, *xe, *ye, erase);
 
     if (screen_at_bottom(scr))
         window_delay_redraw(scr->win);
-
-    prep_selection(scr, *xs, *ys, *xe, *ye);
 }
 
 uint16_t screen_checksum(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye, struct checksum_mode mode, bool nrcs) {
@@ -1237,6 +1236,8 @@ void screen_erase_fast(struct screen *scr, int16_t ys, int16_t ye, struct attr *
 
     struct line_span *view = &scr->screen[ys];
     screen_split_line_before(scr, ys);
+
+    prep_selection(scr, 0, ys, screen_width(scr), ye);
 
     while (ys < ye) {
 #if DEBUG_LINES
