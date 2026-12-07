@@ -28,6 +28,23 @@ static inline struct screen_storage *get_current_screen(struct screen *scr) {
     return scr->mode.altscreen ? &scr->alt_screen : &scr->main_screen;
 }
 
+static void prep_selection_slow(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye) {
+    for (ssize_t y = ys; y < ye; y++) {
+        ssize_t offset = scr->screen[y].offset;
+        if (selection_intersects(&scr->sstate, scr->screen[y].line, xs + offset, xe + offset)) {
+            screen_damage_selection(scr);
+            selection_clear(&scr->sstate, false);
+            break;
+        }
+    }
+}
+
+FORCEINLINE
+static inline void prep_selection(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye) {
+    if (selection_active(&scr->sstate))
+        prep_selection_slow(scr, xs, ys, xe, ye);
+}
+
 static inline void free_line_list_until(struct screen *scr, struct screen_storage *screen, struct line *line, struct line *until) {
     struct line *next;
     while (line != until) {
@@ -501,7 +518,11 @@ static void resize_altscreen(struct screen *scr, ssize_t width, ssize_t height) 
     screen = xrealloc(screen, scr->height * sizeof *screen, height * sizeof *screen);
     scr->alt_screen.begin = screen;
     scr->alt_screen.end = screen + MIN(height, scr->height);
-    if (scr->mode.altscreen) scr->screen = screen;
+
+    if (scr->mode.altscreen) {
+        scr->screen = screen;
+        prep_selection(scr, width, 0, INT16_MAX, minh);
+    }
 
     for (ssize_t i = 0; i < minh; i++) {
         screen[i].line = screen_realloc_line(scr, screen[i].line, width, &scr->alt_screen);
@@ -1016,23 +1037,6 @@ static inline void prep_bound(struct screen *scr, int16_t *xs, int16_t *ys, int1
         *ys = MAX(0, MIN(*ys, scr->height));
         *ye = MAX(0, MIN(*ye, scr->height));
     }
-}
-
-static void prep_selection_slow(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye) {
-    for (ssize_t y = ys; y < ye; y++) {
-        ssize_t offset = scr->screen[y].offset;
-        if (selection_intersects(&scr->sstate, scr->screen[y].line, xs + offset, xe + offset)) {
-            screen_damage_selection(scr);
-            selection_clear(&scr->sstate, false);
-            break;
-        }
-    }
-}
-
-FORCEINLINE
-static inline void prep_selection(struct screen *scr, int16_t xs, int16_t ys, int16_t xe, int16_t ye) {
-    if (selection_active(&scr->sstate))
-        prep_selection_slow(scr, xs, ys, xe, ye);
 }
 
 FORCEINLINE
