@@ -286,7 +286,7 @@ static void term_set_vt52(struct term *term, bool set) {
             .gl = 0,
             .gl_ss = 0,
             .gr = 2,
-            .gn = { cs94_ascii, cs94_ascii, cs94_ascii, cs94_dec_graph }
+            .gn = { cs94_ascii, cs94_dec_graph, cs94_ascii, cs94_ascii }
         };
         term->mode = (struct term_mode) {
             .focused = term->mode.focused,

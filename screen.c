@@ -1741,7 +1741,7 @@ bool screen_load_config(struct screen *scr, bool reset) {
 
         scr->c = scr->back_saved_c = scr->saved_c = (struct cursor) {
             .gl = 0, .gl_ss = 0, .gr = 2,
-            .gn = {cs94_ascii, cs94_ascii, cs94_ascii, cs94_ascii}
+            .gn = {cs94_ascii, cs94_dec_graph, cs94_ascii, cs94_ascii}
         };
 
 #if USE_URI
