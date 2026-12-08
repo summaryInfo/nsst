@@ -448,10 +448,12 @@ static void term_esc_dump(struct term *term, bool use_info) {
     switch (term->esc.state) {
         case esc_esc_entry:
         case esc_esc_1:
-            buf[pos++] = 0x20 + ((term->esc.selector & I0_MASK) >> 9) - 1;
+            if (term->esc.selector & I0_MASK)
+                buf[pos++] = 0x20 + ((term->esc.selector & I0_MASK) >> 9) - 1;
             /* fallthrough */
         case esc_esc_2:
-            buf[pos++] = 0x20 + ((term->esc.selector & I1_MASK) >> 14) - 1;
+            if (term->esc.selector & I1_MASK)
+                buf[pos++] = 0x20 + ((term->esc.selector & I1_MASK) >> 14) - 1;
             buf[pos++] = E_MASK & term->esc.selector;
             break;
         case esc_csi_entry:
