@@ -667,10 +667,10 @@ static inline bool term_parse_cursor_report(struct term *term, char *dstr) {
                 term->vt_level, term->mode.enable_nrcs)) == nrcs_invalid) return 0;
     }
 
-    /* Everything is OK, load */
+    /* Everything is OK, load. */
     *screen_cursor(scr) = (struct cursor) {
-        .x = MIN(x, screen_width(scr) - 1),
-        .y = MIN(y, screen_height(scr) - 1),
+        .x = MIN(MAX(x, 1) - 1, screen_width(scr) - 1),
+        .y = MIN(MAX(y, 1) - 1, screen_height(scr) - 1),
         .origin = flags & 1,
         .pending = !!(flags & 8),
         .gn = { gn[0], gn[1], gn[2], gn[3] },
