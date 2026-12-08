@@ -327,19 +327,21 @@ color_t parse_color(const uint8_t *str, const uint8_t *end) {
         switch (len) {
         case 1:
             return 0xFF000000 |
-                (rgb[0] << 20) |
-                (rgb[1] << 12) |
-                (rgb[2] <<  4);
+                ((rgb[0] * 0x11) << 16) |
+                ((rgb[1] * 0x11) <<  8) |
+                ((rgb[2] * 0x11) <<  0);
         case 2:
             return 0xFF000000 |
                 (rgb[0] << 16) |
                 (rgb[1] <<  8) |
                 (rgb[2] <<  0);
-        default:
+        default: {
+            unsigned shift = len == 3 ? 4 : 8;
             return 0xFF000000 |
-                ((rgb[0] & 0xFF) << 16) |
-                ((rgb[1] & 0xFF) <<  8) |
-                ((rgb[2] & 0xFF) <<  0);
+                (((rgb[0] >> shift) & 0xFF) << 16) |
+                (((rgb[1] >> shift) & 0xFF) <<  8) |
+                (((rgb[2] >> shift) & 0xFF) <<  0);
+        }
         }
     } else return 0;
 }
