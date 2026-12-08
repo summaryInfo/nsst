@@ -41,7 +41,7 @@
 void free_image(struct image *im) {
     if (im->shmid >= 0) {
 #if USE_POSIX_SHM
-        if (im->data && im->data != MAP_FAILED) munmap(im->data, im->width * im->height * sizeof(color_t));
+        if (im->data && im->data != MAP_FAILED) munmap(im->data, STRIDE(im->width) * im->height * sizeof(color_t));
         close(im->shmid);
 #else
         if (im->data && im->data != (color_t *)-1) shmdt(im->data);
