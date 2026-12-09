@@ -328,13 +328,6 @@ void selection_damage(struct selection_state *sel, struct line *line) {
     if (head) damage_head(head);
 }
 
-static inline bool is_separator(uint32_t ch, char *seps) {
-    if (!ch) return 1;
-    uint8_t cbuf[UTF8_MAX_LEN + 1];
-    cbuf[utf8_encode(ch, cbuf, cbuf + UTF8_MAX_LEN)] = '\0';
-    return strstr(seps, (char *)cbuf);
-}
-
 static struct line_span snap_backward(struct selection_state *sel, struct line_span pos, enum snap snap) {
     char *seps = window_cfg(sel->win)->word_separators;
 
