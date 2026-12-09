@@ -112,7 +112,7 @@ static uint32_t filter_modifiers(struct key *k, struct keyboard_state *mode) {
             /* do nothing */;
         } else if (is_xkb_ctrl(k)) {
             if (!(res & mask_mod_1)) res = 0;
-        } else if (!is_ctrl(k->sym) || !is_special(k->sym)) {
+        } else if (!is_ctrl(k->sym) && !is_special(k->sym)) {
             if (!(res & mask_control)) res &= ~mask_shift;
         }
         if (res & mask_mod_1) {
