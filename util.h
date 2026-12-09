@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -187,6 +188,14 @@ static inline int uwidth(uint32_t x) {
 
 size_t utf8_encode(uint32_t u, uint8_t *buf, uint8_t *end);
 bool utf8_decode(uint32_t *res, const uint8_t **buf, const uint8_t *end);
+
+static inline bool is_separator(uint32_t ch, const char *seps) {
+    /* 0 characters are used for erased cells */
+    if (!ch) return 1;
+    uint8_t cbuf[UTF8_MAX_LEN + 1];
+    cbuf[utf8_encode(ch, cbuf, cbuf + UTF8_MAX_LEN)] = '\0';
+    return strstr(seps, (char *)cbuf);
+}
 
 ssize_t unescape_check(const char *src);
 void unescape(char *dst, const char *src);
