@@ -9,6 +9,7 @@
 #include "nrcs.h"
 #include "term.h"
 #include "tty.h"
+#include "util.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -134,6 +135,8 @@ struct screen {
     struct window *win;
     /* Printer state */
     struct printer printer;
+    /* Precomputed word-separator lookup (rebuilt on config load) */
+    struct separator_table seps;
 
     bool scroll_damage;
 

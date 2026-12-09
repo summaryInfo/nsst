@@ -127,23 +127,22 @@ void screen_damage_uri(struct screen *scr, uint32_t uri) {
     }
 }
 
-static inline const char *rewrap_separators(struct screen *scr) {
-    return window_cfg(scr->win)->rewrap == rewrap_word
-        ? window_cfg(scr->win)->word_separators : NULL;
+static inline const struct separator_table *rewrap_separators(struct screen *scr) {
+    return window_cfg(scr->win)->rewrap == rewrap_char ? NULL : &scr->seps;
 }
 
 void screen_span_width(struct screen *scr, struct line_span *pos) {
-    const char *seps = rewrap_separators(scr);
+    const struct separator_table *seps = rewrap_separators(scr);
     pos->width = line_advance_width(pos->line, pos->offset, scr->width, seps) - pos->offset;
 }
 
 ssize_t screen_span_shift(struct screen *scr, struct line_span *pos) {
-    const char *seps = rewrap_separators(scr);
+    const struct separator_table *seps = rewrap_separators(scr);
     return line_span_shift(pos, scr->width, seps);
 }
 
 ssize_t screen_span_shift_n(struct screen *scr, struct line_span *pos, ssize_t amount) {
-    const char *seps = rewrap_separators(scr);
+    const struct separator_table *seps = rewrap_separators(scr);
     return line_shift_n(pos, amount, scr->width, seps);
 }
 
@@ -254,7 +253,7 @@ static inline void screen_adjust_line_ex(struct screen *scr, struct screen_stora
      * word rewrapping a wrapped part ends early, at the separator, unless
      * it is the line under the cursor, which always uses cell wrapping. */
     if (UNLIKELY(view->offset) && y > 0) {
-        const char *seps = rewrap_separators(scr);
+        const struct separator_table *seps = rewrap_separators(scr);
         assert(screen->begin[y].offset <= old_size);
         while (--y > 0 && screen->begin[y].line == view->line) {
             ssize_t w = screen->begin[y].width;
@@ -586,7 +585,7 @@ static void resize_aux(struct screen *scr, ssize_t width, ssize_t height) {
 
 }
 
-static inline void round_offset_to_width(struct line_span *handle, ssize_t width, const char *seps);
+static inline void round_offset_to_width(struct line_span *handle, ssize_t width, const struct separator_table *seps);
 
 enum stick_view {
     stick_to_top,
@@ -621,7 +620,7 @@ static void fixup_view(struct screen *scr, struct line_handle *lower_left, enum 
 #endif
 }
 
-static inline void translate_screen_position(struct line_span *first, struct line_span *pos, struct cursor *c, ssize_t width, const char *seps) {
+static inline void translate_screen_position(struct line_span *first, struct line_span *pos, struct cursor *c, ssize_t width, const struct separator_table *seps) {
     struct line_span it = *first;
 
     if (line_span_cmp(&it, pos) > 0) {
@@ -720,7 +719,7 @@ static void validate_altscreen(struct screen *scr) {
 }
 #endif
 
-static inline void round_offset_to_width(struct line_span *handle, ssize_t width, const char *seps) {
+static inline void round_offset_to_width(struct line_span *handle, ssize_t width, const struct separator_table *seps) {
     ssize_t to = handle->offset;
     handle->offset = 0;
 
@@ -739,7 +738,7 @@ static inline void round_offset_to_width(struct line_span *handle, ssize_t width
 
 enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t height, struct line_span *lower_left) {
     enum stick_view ret = stick_none;
-    const char *seps = rewrap_separators(scr);
+    const struct separator_table *seps = rewrap_separators(scr);
 
     struct line_span *screen = scr->main_screen.begin;
 
@@ -1800,6 +1799,8 @@ void screen_set_margin_bell_volume(struct screen *scr, uint8_t vol) {
 
 bool screen_load_config(struct screen *scr, bool reset) {
     struct instance_config *cfg = window_cfg(screen_window(scr));
+
+    make_separator_table(&scr->seps, cfg->word_separators);
 
     selection_load_config(&scr->sstate);
 

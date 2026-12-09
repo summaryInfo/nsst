@@ -329,7 +329,7 @@ void selection_damage(struct selection_state *sel, struct line *line) {
 }
 
 static struct line_span snap_backward(struct selection_state *sel, struct line_span pos, enum snap snap) {
-    char *seps = window_cfg(sel->win)->word_separators;
+    const struct separator_table *seps = &sel->screen->seps;
 
     assert(pos.line);
 
@@ -406,7 +406,7 @@ out:
 }
 
 static struct line_span snap_forward(struct selection_state *sel, struct line_span pos, enum snap snap) {
-    char *seps = window_cfg(sel->win)->word_separators;
+    const struct separator_table *seps = &sel->screen->seps;
 
     if (snap == snap_all) {
         struct line *next = pos.line, *line, *nonemptyline = pos.line;

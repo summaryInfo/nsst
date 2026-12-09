@@ -230,7 +230,7 @@ static inline ssize_t line_length(struct line *line) {
     return max_x;
 }
 
-static inline ssize_t line_advance_width(struct line *ln, ssize_t offset, ssize_t width, const char *seps) {
+static inline ssize_t line_advance_width(struct line *ln, ssize_t offset, ssize_t width, const struct separator_table *seps) {
     ssize_t start = offset;
     offset += width;
     if (offset - 1 < ln->size)
@@ -245,7 +245,7 @@ static inline ssize_t line_advance_width(struct line *ln, ssize_t offset, ssize_
     return offset;
 }
 
-static inline ssize_t line_segments(struct line *ln, ssize_t offset, ssize_t width, const char *seps) {
+static inline ssize_t line_segments(struct line *ln, ssize_t offset, ssize_t width, const struct separator_table *seps) {
     if (!ln->size && !offset)
         return 1;
 
@@ -435,7 +435,7 @@ static inline void replace_handle(struct line_handle *dst, struct line_span *src
 #endif
 }
 
-static inline ssize_t line_span_shift(struct line_span *pos, ssize_t width, const char *seps) {
+static inline ssize_t line_span_shift(struct line_span *pos, ssize_t width, const struct separator_table *seps) {
     bool res = 0;
 
     ssize_t offset = line_advance_width(pos->line, pos->offset, width, seps);
@@ -453,7 +453,7 @@ static inline ssize_t line_span_shift(struct line_span *pos, ssize_t width, cons
     return res;
 }
 
-static inline ssize_t line_shift_n(struct line_span *pos, ssize_t amount, ssize_t width, const char *seps) {
+static inline ssize_t line_shift_n(struct line_span *pos, ssize_t amount, ssize_t width, const struct separator_table *seps) {
     if (amount < 0) {
         // TODO Little optimization
         amount += line_segments(pos->line, 0, width, seps) - line_segments(pos->line, pos->offset, width, seps);

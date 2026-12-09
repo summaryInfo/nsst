@@ -189,12 +189,30 @@ static inline int uwidth(uint32_t x) {
 size_t utf8_encode(uint32_t u, uint8_t *buf, uint8_t *end);
 bool utf8_decode(uint32_t *res, const uint8_t **buf, const uint8_t *end);
 
-static inline bool is_separator(uint32_t ch, const char *seps) {
-    /* 0 characters are used for erased cells */
-    if (!ch) return 1;
+struct separator_table {
+    uint32_t tbl[8];
+    const char *seps;
+};
+
+static inline void make_separator_table(struct separator_table *tbl, const char *seps) {
+    memset(tbl, 0, sizeof *tbl);
+    for (const unsigned char *p = (const unsigned char *)seps; *p; p++) {
+        if (*p >= 0x80) {
+            tbl->seps = seps;
+            return;
+        }
+        tbl->tbl[*p >> 5] |= (uint32_t)1 << (*p & 31);
+    }
+}
+
+static inline bool is_separator(uint32_t ch, const struct separator_table *tbl) {
+    if (!ch)
+        return 1;
+    if (LIKELY(!tbl->seps))
+        return ch < 0x80 && ((tbl->tbl[ch >> 5] >> (ch & 31)) & 1);
     uint8_t cbuf[UTF8_MAX_LEN + 1];
     cbuf[utf8_encode(ch, cbuf, cbuf + UTF8_MAX_LEN)] = '\0';
-    return strstr(seps, (char *)cbuf);
+    return strstr(tbl->seps, (char *)cbuf);
 }
 
 ssize_t unescape_check(const char *src);
