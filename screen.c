@@ -127,16 +127,24 @@ void screen_damage_uri(struct screen *scr, uint32_t uri) {
     }
 }
 
+static inline const char *rewrap_separators(struct screen *scr) {
+    return window_cfg(scr->win)->rewrap == rewrap_word
+        ? window_cfg(scr->win)->word_separators : NULL;
+}
+
 void screen_span_width(struct screen *scr, struct line_span *pos) {
-    pos->width = line_advance_width(pos->line, pos->offset, scr->width) - pos->offset;
+    const char *seps = rewrap_separators(scr);
+    pos->width = line_advance_width(pos->line, pos->offset, scr->width, seps) - pos->offset;
 }
 
 ssize_t screen_span_shift(struct screen *scr, struct line_span *pos) {
-    return line_span_shift(pos, scr->width);
+    const char *seps = rewrap_separators(scr);
+    return line_span_shift(pos, scr->width, seps);
 }
 
 ssize_t screen_span_shift_n(struct screen *scr, struct line_span *pos, ssize_t amount) {
-    return line_shift_n(pos, amount, scr->width);
+    const char *seps = rewrap_separators(scr);
+    return line_shift_n(pos, amount, scr->width, seps);
 }
 
 struct line_span screen_view(struct screen *scr) {
@@ -426,7 +434,8 @@ bool free_extra_lines(struct screen *scr) {
             goto finish;
         }
         if (UNLIKELY(top == scr->view_pos.s.line))
-            view_moved |= line_segments(top, scr->view_pos.s.offset, scr->width);
+            view_moved |= line_segments(top, scr->view_pos.s.offset, scr->width,
+                                        rewrap_separators(scr));
         if (UNLIKELY(top->selection_index))
             selection_clear(&scr->sstate, false);
 
@@ -563,6 +572,8 @@ static void resize_aux(struct screen *scr, ssize_t width, ssize_t height) {
 
 }
 
+static inline void round_offset_to_width(struct line_span *handle, ssize_t width, const char *seps);
+
 enum stick_view {
     stick_to_top,
     stick_to_bottom,
@@ -586,7 +597,7 @@ static void fixup_view(struct screen *scr, struct line_handle *lower_left, enum 
         /* Keep line of lower left view cell at the bottom */
         line_handle_remove(&scr->view_pos);
         scr->view_pos.s = lower_left->s;
-        scr->view_pos.s.offset -= scr->view_pos.s.offset % scr->width;
+        round_offset_to_width(&scr->view_pos.s, scr->width, rewrap_separators(scr));
         screen_span_shift_n(scr, &scr->view_pos.s, 1 - scr->height);
         line_handle_add(&scr->view_pos);
     }
@@ -596,7 +607,7 @@ static void fixup_view(struct screen *scr, struct line_handle *lower_left, enum 
 #endif
 }
 
-static inline void translate_screen_position(struct line_span *first, struct line_span *pos, struct cursor *c, ssize_t width) {
+static inline void translate_screen_position(struct line_span *first, struct line_span *pos, struct cursor *c, ssize_t width, const char *seps) {
     struct line_span it = *first;
 
     if (line_span_cmp(&it, pos) > 0) {
@@ -614,7 +625,7 @@ static inline void translate_screen_position(struct line_span *first, struct lin
     ssize_t y = 0;
 
     do {
-        ssize_t next_offset = line_advance_width(it.line, it.offset, width);
+        ssize_t next_offset = line_advance_width(it.line, it.offset, width, seps);
         if (it.line == pos->line && it.offset <= pos->offset && next_offset > pos->offset) {
             if (c->pending) c->x = width - 1;
             else c->x = MIN(pos->offset - it.offset, width - 1);
@@ -622,7 +633,7 @@ static inline void translate_screen_position(struct line_span *first, struct lin
             break;
         }
         y++;
-    } while (!line_span_shift(&it, width));
+    } while (!line_span_shift(&it, width, seps));
 
 #if DEBUG_LINES
     if (c->y == -1)
@@ -695,7 +706,7 @@ static void validate_altscreen(struct screen *scr) {
 }
 #endif
 
-static inline void round_offset_to_width(struct line_span *handle, ssize_t width) {
+static inline void round_offset_to_width(struct line_span *handle, ssize_t width, const char *seps) {
     ssize_t to = handle->offset;
     handle->offset = 0;
 
@@ -704,7 +715,7 @@ static inline void round_offset_to_width(struct line_span *handle, ssize_t width
 #endif
 
     do {
-        ssize_t next = line_advance_width(handle->line, handle->offset, width);
+        ssize_t next = line_advance_width(handle->line, handle->offset, width, seps);
         if (next > to) break;
         handle->offset = next;
     } while (handle->offset < handle->line->size);
@@ -712,6 +723,7 @@ static inline void round_offset_to_width(struct line_span *handle, ssize_t width
 
 enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t height, struct line_span *lower_left) {
     enum stick_view ret = stick_none;
+    const char *seps = rewrap_separators(scr);
 
     struct line_span *screen = scr->main_screen.begin;
 
@@ -740,7 +752,7 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         screen_adjust_line_ex(scr, &scr->main_screen, saved_c->y, saved_c->x + 1, saved_c->x + 1);
 
         struct line_span it = cursor_handle.s;
-        round_offset_to_width(&it, width);
+        round_offset_to_width(&it, width, seps);
 
         screen = xrezalloc(screen, scr->height * sizeof *screen, height * sizeof *screen);
         scr->main_screen.begin = screen;
@@ -751,7 +763,7 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         assert(c->y >= 0);
         struct line_span d0 = it;
 #endif
-        ssize_t rest = line_shift_n(&it, -c->y, width);
+        ssize_t rest = line_shift_n(&it, -c->y, width, seps);
         if (rest) {
         /* Not enough lines in scrollback buffer to keep cursor on it original line,
          * need to allocate more */
@@ -771,14 +783,14 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
 #if DEBUG_LINES
         } else {
             struct line_span d = it;
-            assert(!line_shift_n(&d, c->y, width));
+            assert(!line_shift_n(&d, c->y, width, seps));
             assert(!line_span_cmp(&d, &d0));
 #endif
         }
 
         /* Calculate new cursor position */
-        translate_screen_position(&it, &saved_cursor_handle.s, saved_c, width);
-        translate_screen_position(&it, &cursor_handle.s, c, width);
+        translate_screen_position(&it, &saved_cursor_handle.s, saved_c, width, seps);
+        translate_screen_position(&it, &cursor_handle.s, c, width, seps);
 
         /* If cursor will be shifted off-screen, some lines needs to be pushed
          * to scrollback to keep cursor on screen.. */
@@ -787,7 +799,7 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
             c->y -= delta;
             saved_c->y = MAX(0, saved_c->y - delta);
 
-            delta = line_shift_n(&it, delta, width);
+            delta = line_shift_n(&it, delta, width, seps);
 #if DEBUG_LINES
             assert(!delta);
 #endif
@@ -809,11 +821,11 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
 #if DEBUG_LINES
             assert(it.line->size >= it.offset);
 #endif
-            ssize_t view_width = line_advance_width(it.line, it.offset, width);
+            ssize_t view_width = line_advance_width(it.line, it.offset, width, seps);
             screen[y] = it;
             screen[y].width = view_width - it.offset;
             if (++y >= height) break;
-        } while (!line_span_shift(&it, width));
+        } while (!line_span_shift(&it, width, seps));
 
         /* Truncate lines that are below the last line of the screen */
         if (y >= height) {

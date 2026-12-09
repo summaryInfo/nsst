@@ -228,14 +228,22 @@ static inline ssize_t line_length(struct line *line) {
     return max_x;
 }
 
-static inline ssize_t line_advance_width(struct line *ln, ssize_t offset, ssize_t width) {
+static inline ssize_t line_advance_width(struct line *ln, ssize_t offset, ssize_t width, const char *seps) {
+    ssize_t start = offset;
     offset += width;
     if (offset - 1 < ln->size)
         offset -= cell_wide(&ln->cell[offset - 1]);
-    return MIN(offset, ln->size);
+    offset = MIN(offset, ln->size);
+    if (seps && offset < ln->size) {
+        /* If we have non-NULL seps, it's a word-level rewrapping */
+        for (ssize_t i = offset - 1; i > start; i--)
+            if (is_separator(cell_get(&ln->cell[i]), seps))
+                return i + 1;
+    }
+    return offset;
 }
 
-static inline ssize_t line_segments(struct line *ln, ssize_t offset, ssize_t width) {
+static inline ssize_t line_segments(struct line *ln, ssize_t offset, ssize_t width, const char *seps) {
     if (!ln->size && !offset)
         return 1;
 
@@ -243,7 +251,7 @@ static inline ssize_t line_segments(struct line *ln, ssize_t offset, ssize_t wid
 
     while (offset < ln->size) {
         n++;
-        offset = line_advance_width(ln, offset, width);
+        offset = line_advance_width(ln, offset, width, seps);
     }
 
     return n;
@@ -425,10 +433,10 @@ static inline void replace_handle(struct line_handle *dst, struct line_span *src
 #endif
 }
 
-static inline ssize_t line_span_shift(struct line_span *pos, ssize_t width) {
+static inline ssize_t line_span_shift(struct line_span *pos, ssize_t width, const char *seps) {
     bool res = 0;
 
-    ssize_t offset = line_advance_width(pos->line, pos->offset, width);
+    ssize_t offset = line_advance_width(pos->line, pos->offset, width, seps);
     if (offset >= pos->line->size) {
         if (pos->line->next) {
             pos->line = pos->line->next;
@@ -443,21 +451,21 @@ static inline ssize_t line_span_shift(struct line_span *pos, ssize_t width) {
     return res;
 }
 
-static inline ssize_t line_shift_n(struct line_span *pos, ssize_t amount, ssize_t width) {
+static inline ssize_t line_shift_n(struct line_span *pos, ssize_t amount, ssize_t width, const char *seps) {
     if (amount < 0) {
         // TODO Little optimization
-        amount += line_segments(pos->line, 0, width) - line_segments(pos->line, pos->offset, width);
+        amount += line_segments(pos->line, 0, width, seps) - line_segments(pos->line, pos->offset, width, seps);
         pos->offset = 0;
         while (amount < 0) {
             if (!pos->line->prev)
                 break;
             pos->line = pos->line->prev;
-            amount += line_segments(pos->line, 0, width);
+            amount += line_segments(pos->line, 0, width, seps);
         }
     }
     if (amount > 0) {
         while (amount) {
-            ssize_t offset = line_advance_width(pos->line, pos->offset, width);
+            ssize_t offset = line_advance_width(pos->line, pos->offset, width, seps);
             if (offset >= pos->line->size) {
                 if (!pos->line->next)
                     break;
