@@ -231,23 +231,32 @@ void selection_split(struct selection_state *sel, struct line *line, struct line
 
     head->line = line;
 
-    ssize_t new_head_size = -1;
+    ssize_t keep = 0;
+    struct segment *hanging = NULL;
     foreach_segment_indexed(seg, idx, head) {
-        if (idx + seg->length > line->size) {
-            if (idx <= line->size) {
-                append_segment(sel, tail, 0, idx + seg->length - line->size);
-                seg++->length = SNAP_RIGHT;
-            } else {
-                append_segment(sel, tail, idx - line->size, idx + seg->length - line->size);
-            }
-            if (new_head_size < 0)
-                new_head_size = seg - head->segs;
-            break;
+        if (idx + seg->length <= line->size) {
+            keep = seg - head->segs + 1;
+            continue;
+        }
+
+        if (idx < line->size) {
+            append_segment(sel, tail, 0, idx + seg->length - line->size);
+            hanging = seg;
+            keep = seg - head->segs + 1;
+        } else {
+            append_segment(sel, tail, idx - line->size, idx + seg->length - line->size);
         }
     }
 
-    if (new_head_size >= 0)
-            head->size = new_head_size;
+    if (hanging) hanging->length = SNAP_RIGHT;
+
+    head->size = keep;
+
+    if (!keep) {
+        free_segments(sel, head);
+        if (sel->seg_size <= 1 && sel->state != state_sel_pressed)
+            selection_clear(sel, true);
+    }
 }
 
 void selection_relocated(struct selection_state *sel, struct line *line) {
