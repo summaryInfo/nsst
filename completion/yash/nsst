@@ -136,6 +136,7 @@ function completion/nsst {
 		"--resize-pointer-shape:;Mouse pointer shape for window resizing"
 		"--reversed-color:;Special color of reversed text"
 		"--reverse-video::;Initial reverse video setting"
+		"--rewrap:;Line rewrapping mode on resize"
 		"--right-border:;Right border size"
 		"--save-geometry-if-changed::;Only save geometry if it has been changed from the initial"
 		"--save-geometry-path:;A file to write current window geometry on exit"
@@ -224,6 +225,9 @@ function completion/nsst {
 		;;
 	(--pixel-mode)
 		complete -P "$PREFIX" -- mono bgr rgb bgrv rgbv default
+		;;
+	(--rewrap)
+		complete -P "$PREFIX" -- char word default
 		;;
 	(--uri-mode)
 		complete -P "$PREFIX" -- off manual auto default

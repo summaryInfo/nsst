@@ -366,6 +366,7 @@ static struct option options[] = {
     X(escstring, exit_string, "on-exit-message", "Message to be printed when application has terminated", NULL),
     X(color, palette[SPECIAL_REVERSE], "reversed-color", "Special color of reversed text", COLOR_SPECIAL_REVERSE),
     X(boolean, reverse_video, "reverse-video", "Initial reverse video setting", false),
+    X(enum, rewrap, "rewrap", "Line rewrapping mode on resize", rewrap_char, rewrap_char, XENUM("char", "word")),
     X(dim, border.right, "right-border", "Right border size", 8, 0, 200),
     X(int16, scroll_amount, "scroll-amount", "Number of lines scrolled in a time for a short scroll", 2, 0, 1000),
     X(int16, page_amount, "page-amount", "Number of lines scrolled in a time for a long scroll", -1, 0, 1000),
