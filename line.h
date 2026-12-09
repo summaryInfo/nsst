@@ -131,6 +131,7 @@ struct line {
     bool wrapped : 1;
     bool sh_ps1_start : 1;
     bool sh_cmd_start : 1;
+    bool at_cursor : 1;
     struct cell cell[];
 } ALIGNED(MPA_ALIGNMENT);
 
@@ -234,8 +235,8 @@ static inline ssize_t line_advance_width(struct line *ln, ssize_t offset, ssize_
     if (offset - 1 < ln->size)
         offset -= cell_wide(&ln->cell[offset - 1]);
     offset = MIN(offset, ln->size);
-    if (seps && offset < ln->size) {
-        /* If we have non-NULL seps, it's a word-level rewrapping */
+    if (seps && !ln->at_cursor && offset < ln->size) {
+        /* Word-level wrapping */
         for (ssize_t i = offset - 1; i > start; i--)
             if (is_separator(cell_get(&ln->cell[i]), seps))
                 return i + 1;

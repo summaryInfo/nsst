@@ -123,6 +123,7 @@ bool shm_submit_screen(struct window *win, int16_t cur_x, ssize_t cur_y, bool cu
     struct screen *scr = term_screen(win->term);
     struct line_span span = screen_view(scr);
     struct line *prev_line = NULL;
+    screen_begin_iter(scr);
     for (ssize_t k = 0; k < win->c.height; k++, screen_span_shift(scr, &span)) {
         screen_span_width(scr, &span);
         bool next_dirty = false;
@@ -237,6 +238,7 @@ bool shm_submit_screen(struct window *win, int16_t cur_x, ssize_t cur_y, bool cu
     }
     if (prev_line)
         prev_line->force_damage = false;
+    screen_end_iter(scr);
 
     if (cursor_visible) {
         struct cursor_rects cr = describe_cursor(win, cur_x, cur_y, on_margin, beyond_eol);

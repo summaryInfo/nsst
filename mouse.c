@@ -498,7 +498,9 @@ static inline ssize_t virtual_pos(struct screen *scr, struct line_span *pos) {
 
 static inline struct line_span absolute_pos(struct screen *scr, ssize_t x, ssize_t y) {
     struct line_span offset = screen_view(scr);
+    screen_begin_iter(scr);
     screen_span_shift_n(scr, &offset, y);
+    screen_end_iter(scr);
     offset.offset += x;
     return offset;
 }
