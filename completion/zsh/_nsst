@@ -132,6 +132,7 @@ _arguments \
 	"--resize-pointer-shape=[Mouse pointer shape for window resizing]:shape:->shape" \
 	"--reversed-color=[Special color of reversed text]:color:()" \
 	"--reverse-video=[Initial reverse video setting]:bool:(true false default)" \
+	"--rewrap=[Line rewrapping mode on resize]:mode:(char word default)" \
 	"--right-border=[Right border size]:dim:()" \
 	"--save-geometry-if-changed=[Only save geometry if it has been changed from the initial]:bool:(true false default)" \
 	"--save-geometry-path=[A file to write current window geometry on exit]:file:_files" \

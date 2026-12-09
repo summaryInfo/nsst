@@ -72,6 +72,11 @@ enum uri_mode {
     uri_mode_auto,
 };
 
+enum rewrap_mode {
+    rewrap_char,
+    rewrap_word,
+};
+
 #define MAX_DOMAIN_NAME 254
 
 struct global_config {
@@ -172,6 +177,7 @@ struct instance_config {
     enum pixel_mode pixel_mode;
     enum charset keyboard_nrcs;
     enum uri_mode uri_mode;
+    enum rewrap_mode rewrap;
     enum keep_on_exit on_exit;
     int modify_other_fmt;
     int margin_bell_volume;

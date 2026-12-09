@@ -132,7 +132,7 @@ _nsst() {
 		"--meta-sends-escape" "--modify-cursor" "--modify-function" "--modify-keypad" "--modify-other"
 		"--modify-other-fmt" "--nrcs" "--numlock" "--open-cmd" "--override-boxdrawing" "--pixel-mode"
 		"--pointer-shape" "--print-attributes" "--print-command" "--printer-file" "--raise-on-bell"
-		"--reversed-color" "--reverse-video" "--right-border" "--scroll-amount" "--scrollback-size"
+		"--reversed-color" "--reverse-video" "--rewrap" "--right-border" "--scroll-amount" "--scrollback-size"
 		"--scroll-on-input" "--scroll-on-output" "--selected-background" "--selected-foreground"
 		"--select-scroll-time" "--select-to-clipboard" "--shell" "--smooth-resize" "--smooth-scroll"
 		"--smooth-scroll-delay" "--smooth-scroll-step" "--socket" "--special-blink" "--special-bold"
@@ -180,6 +180,9 @@ _nsst() {
 		;;
 	(--pixel-mode=)
 		COMPREPLY=( $(compgen -P "${prefix}" -W "mono bgr rgb bgrv rgbv default" -- "${optvalue}") )
+		;;
+	(--rewrap=)
+		COMPREPLY=( $(compgen -P "${prefix}" -W "char word default" -- "${optvalue}") )
 		;;
 	(--uri-mode=)
 		COMPREPLY=( $(compgen -P "${prefix}" -W "off manual auto default" -- "${optvalue}") )

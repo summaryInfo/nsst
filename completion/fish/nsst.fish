@@ -125,6 +125,7 @@ complete -c nsst -l "raise-on-bell" -x -a "true false default" -d "Raise termina
 complete -c nsst -l "resize-pointer-shape" -r -a "(ls /usr/share/icons/*/cursors | grep -v cursors: | sort -u)" -d "Mouse pointer shape for window resizing"
 complete -c nsst -l "reversed-color" -r -d "Special color of reversed text"
 complete -c nsst -l "reverse-video" -x -a "true false default" -d "Initial reverse video setting"
+complete -c nsst -l "rewrap" -x -a "char word default" -d "Line rewrapping mode on resize"
 complete -c nsst -l "right-border" -r -d "Right border size"
 complete -c nsst -l "save-geometry-path" -r -d "A file to write current window geometry on exit"
 complete -c nsst -l "save-geometry-if-changed" -x -a "true false default" -d "Only save geometry if it has been changed from the initial"
