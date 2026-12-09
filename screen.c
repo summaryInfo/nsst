@@ -788,7 +788,10 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
 #endif
         }
 
-        /* Calculate new cursor position */
+        /* Calculate new cursor position. Reset line offset to the start of the line,
+         * since lines are uneven (with wide character or word wrapping) and offset
+         * is only a multiple of width. */
+        it.offset = 0;
         translate_screen_position(&it, &saved_cursor_handle.s, saved_c, width, seps);
         translate_screen_position(&it, &cursor_handle.s, c, width, seps);
 
