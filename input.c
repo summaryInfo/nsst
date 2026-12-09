@@ -431,6 +431,7 @@ static bool translate_adjust(struct key *k, struct keyboard_state *mode) {
         k->is_fkey = 1, k->sym = XKB_KEY_F1 + 37 - 1;
     } else if (k->sym == XKB_KEY_BackSpace) {
         if (k->utf8len == 1 && (mode->backspace_is_del ^ !!(k->mask & mask_control))) {
+            k->utf32 = '\177';
             k->utf8data[0] = '\177';
             k->mask &= ~mask_control;
             // k->sym = XKB_KEY_Delete;
