@@ -132,6 +132,22 @@ static inline const char *rewrap_separators(struct screen *scr) {
         ? window_cfg(scr->win)->word_separators : NULL;
 }
 
+static inline struct line *screen_cursor_line(struct screen *scr) {
+    return scr->screen[scr->c.y].line;
+}
+
+void screen_begin_iter(struct screen *scr) {
+    struct line *line = screen_cursor_line(scr);
+    if (line)
+        line->at_cursor = true;
+}
+
+void screen_end_iter(struct screen *scr) {
+    struct line *line = screen_cursor_line(scr);
+    if (line)
+        line->at_cursor = false;
+}
+
 void screen_span_width(struct screen *scr, struct line_span *pos) {
     const char *seps = rewrap_separators(scr);
     pos->width = line_advance_width(pos->line, pos->offset, scr->width, seps) - pos->offset;
@@ -743,6 +759,10 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         } };
         line_handle_add(&cursor_handle);
 
+        struct line *marked_cursor_line = cursor_handle.s.line;
+        if (marked_cursor_line)
+            marked_cursor_line->at_cursor = true;
+
         struct cursor *saved_c = scr->mode.altscreen ? &scr->back_saved_c : &scr->saved_c;
         struct line_handle saved_cursor_handle = { .s = {
             .line = screen[saved_c->y].line,
@@ -844,6 +864,9 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         line_handle_remove(&cursor_handle);
         line_handle_remove(&saved_cursor_handle);
         line_handle_remove(&prev_first_line);
+
+        if (marked_cursor_line)
+            marked_cursor_line->at_cursor = false;
 
 #if DEBUG_LINES
         assert(scr->top_line.s.line);
