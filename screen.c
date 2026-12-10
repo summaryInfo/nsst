@@ -711,8 +711,10 @@ static inline void round_offset_to_width(struct line_span *handle, ssize_t width
     handle->offset = 0;
 
 #if DEBUG_LINES
-    assert(to < handle->line->size);
+    assert(to <= handle->line->size);
 #endif
+
+    to = MIN(to, (ssize_t)handle->line->size - 1);
 
     do {
         ssize_t next = line_advance_width(handle->line, handle->offset, width, seps);
