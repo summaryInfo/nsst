@@ -136,6 +136,7 @@ function completion/nsst {
 		"--resize-pointer-shape:;Mouse pointer shape for window resizing"
 		"--reversed-color:;Special color of reversed text"
 		"--reverse-video::;Initial reverse video setting"
+		"--reverse-wrap::;Initial reverse wrap setting"
 		"--rewrap:;Line rewrapping mode on resize"
 		"--right-border:;Right border size"
 		"--save-geometry-if-changed::;Only save geometry if it has been changed from the initial"
@@ -254,7 +255,7 @@ function completion/nsst {
 	 --blend-foreground|--daemon|--delete-is-del|--erase-scrollback|--extended-cir|--fixed|\
 	 --force-wayland-csd|--force-nrcs|--force-scalable|--fork|--has-meta|--keep-clipboard|\
 	 --keep-selection|--lock-keyboard|--luit|--meta-sends-escape|--nrcs|--numlock|\
-	 --override-boxdrawing|--unique-uris|--print-attributes|--raise-on-bell|--reverse-video|\
+	 --override-boxdrawing|--unique-uris|--print-attributes|--raise-on-bell|--reverse-video|--reverse-wrap|\
 	 --scroll-on-input|--scroll-on-output|--select-to-clipboard|--smooth-scroll|--special-blink|\
 	 --special-bold|--special-italic|--special-reverse|--special-underlined|--substitute-fonts|\
 	 --trace-characters|--trace-controls|--trace-events|--trace-fonts|--trace-input|\

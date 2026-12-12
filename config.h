@@ -255,6 +255,7 @@ struct instance_config {
     bool print_attr;
     bool raise_on_bell;
     bool reverse_video;
+    bool reverse_wrap;
     bool save_geometry_if_changed;
     bool scroll_on_input;
     bool scroll_on_output;

@@ -1787,6 +1787,7 @@ bool screen_load_config(struct screen *scr, bool reset) {
         scr->mode = (struct screen_mode) {
             .disable_altscreen = !cfg->allow_altscreen,
             .wrap = cfg->wrap,
+            .reverse_wrap = cfg->reverse_wrap,
         };
 
         scr->c = scr->back_saved_c = scr->saved_c = (struct cursor) {

@@ -132,7 +132,7 @@ _nsst() {
 		"--meta-sends-escape" "--modify-cursor" "--modify-function" "--modify-keypad" "--modify-other"
 		"--modify-other-fmt" "--nrcs" "--numlock" "--open-cmd" "--override-boxdrawing" "--pixel-mode"
 		"--pointer-shape" "--print-attributes" "--print-command" "--printer-file" "--raise-on-bell"
-		"--reversed-color" "--reverse-video" "--rewrap" "--right-border" "--scroll-amount" "--scrollback-size"
+		"--reversed-color" "--reverse-video" "--reverse-wrap" "--rewrap" "--right-border" "--scroll-amount" "--scrollback-size"
 		"--scroll-on-input" "--scroll-on-output" "--selected-background" "--selected-foreground"
 		"--select-scroll-time" "--select-to-clipboard" "--shell" "--smooth-resize" "--smooth-scroll"
 		"--smooth-scroll-delay" "--smooth-scroll-step" "--socket" "--special-blink" "--special-bold"
