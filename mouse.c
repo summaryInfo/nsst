@@ -499,6 +499,14 @@ static inline ssize_t virtual_pos(struct screen *scr, struct line_span *pos) {
 static inline struct line_span absolute_pos(struct screen *scr, ssize_t x, ssize_t y) {
     struct line_span offset = screen_view(scr);
     screen_span_shift_n(scr, &offset, y);
+    screen_span_width(scr, &offset);
+
+    /* Clamp mouse selection for intermediate line
+     * segments, which are shorter than screen width. */
+    if (offset.width && x >= offset.width &&
+            offset.offset + offset.width < offset.line->size)
+        x = offset.width - 1;
+
     offset.offset += x;
     return offset;
 }
