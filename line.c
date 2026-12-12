@@ -202,6 +202,10 @@ static struct line *create_line_with_seq(struct screen_storage *screen, const st
         .caps = caps,
         .pad_attrid = 0,
         .force_damage = true,
+        /* A line is wrapped by character until the next resize,
+         * which is what keeps shells from losing track of the
+         * cursor. */
+        .cell_wrapped = true,
     };
 
     line->pad_attrid = alloc_attr(line, attr);
@@ -318,6 +322,7 @@ void split_line(struct screen_storage *screen, struct line *src, ssize_t offset)
 
     tail->force_damage = src->force_damage;
     tail->wrapped = src->wrapped;
+    tail->cell_wrapped = src->cell_wrapped;
 
     src->size = offset;
     src->wrapped = false;
@@ -392,6 +397,7 @@ struct line *concat_line(struct screen_storage *screen, struct line *src1, struc
     src1 = realloc_line(screen, src1, src1->size + src2->caps);
     src1->wrapped = src2->wrapped;
     src1->force_damage |= src2->force_damage;
+    src1->cell_wrapped |= src2->cell_wrapped;
 
     if (src1->attrs && src2->attrs) {
         src1->pad_attrid = alloc_attr(src1, attr_pad(src2));

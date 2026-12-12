@@ -132,22 +132,6 @@ static inline const char *rewrap_separators(struct screen *scr) {
         ? window_cfg(scr->win)->word_separators : NULL;
 }
 
-static inline struct line *screen_cursor_line(struct screen *scr) {
-    return scr->screen[scr->c.y].line;
-}
-
-void screen_begin_iter(struct screen *scr) {
-    struct line *line = screen_cursor_line(scr);
-    if (line)
-        line->at_cursor = true;
-}
-
-void screen_end_iter(struct screen *scr) {
-    struct line *line = screen_cursor_line(scr);
-    if (line)
-        line->at_cursor = false;
-}
-
 void screen_span_width(struct screen *scr, struct line_span *pos) {
     const char *seps = rewrap_separators(scr);
     pos->width = line_advance_width(pos->line, pos->offset, scr->width, seps) - pos->offset;
@@ -265,13 +249,22 @@ static inline void screen_adjust_line_ex(struct screen *scr, struct screen_stora
     }
 
 #if DEBUG_LINES
-    /* When we are resizing continuation line we need
-     * to ensure all wrapped parts are within the line (sic)
-     * and are wrapped to the screen width. */
+    /* When we are resizing continuation line we need to ensure all wrapped
+     * parts are within the line and are wrapped to the screen width. With
+     * word rewrapping a wrapped part ends early, at the separator, unless
+     * it is the line under the cursor, which always uses cell wrapping. */
     if (UNLIKELY(view->offset) && y > 0) {
+        const char *seps = rewrap_separators(scr);
         assert(screen->begin[y].offset <= old_size);
-        while (--y > 0 && screen->begin[y].line == view->line)
-            assert((uintptr_t)(scr->width - screen->begin[y].width) <= 1);
+        while (--y > 0 && screen->begin[y].line == view->line) {
+            ssize_t w = screen->begin[y].width;
+            assert(w <= scr->width);
+            if (seps) {
+                if (w < scr->width - 1 && w > 0)
+                    assert(is_separator(cell_get(&view->line->cell[screen->begin[y].offset + w - 1]), seps));
+            } else
+                assert((uintptr_t)(scr->width - w) <= 1);
+        }
     }
 #endif
 
@@ -472,8 +465,12 @@ finish:
 
 static inline void push_history_until(struct screen *scr, struct line *from, struct line *to) {
     if (LIKELY(from->seq < to->seq)) {
-        /* Push to history */
+        /* Push to history. A line, which is pushed into the history cannot be modified, unless,
+         * relayout moves it back on screen, so we can use disable force cell wrapping for them.
+         * Since at that point view can be pointed at the rewrapped line, force redraw. */
         for (; from->seq < to->seq; from = from->next) {
+            from->cell_wrapped = false;
+            from->force_damage |= from->size > scr->width;
             optimize_line(&scr->main_screen, from);
             scr->sb_limit++;
         }
@@ -536,6 +533,18 @@ static void resize_altscreen(struct screen *scr, ssize_t width, ssize_t height) 
     struct line_span *screen = scr->alt_screen.begin;
     ssize_t minh = MIN(scr->height, height);
 
+    struct cursor *c = scr->mode.altscreen ? &scr->saved_c : &scr->back_saved_c;
+
+    c->x = MIN(MAX(c->x, 0), width - 1);
+    c->y = MIN(MAX(c->y, 0), height - 1);
+    if (c->pending) c->x = width - 1;
+
+    if (scr->mode.altscreen) {
+        scr->c.x = MIN(MAX(scr->c.x, 0), width - 1);
+        scr->c.y = MIN(MAX(scr->c.y, 0), height - 1);
+        if (scr->c.pending) scr->c.x = width - 1;
+    }
+
     if (height < scr->height)
         free_line_list_until(scr, &scr->alt_screen, screen[height].line, NULL);
 
@@ -562,19 +571,6 @@ static void resize_altscreen(struct screen *scr, ssize_t width, ssize_t height) 
                            scr->height, width, &ATTR_DEFAULT, height - scr->height, NULL);
     }
 
-    /* Adjust altscreen saved cursor position */
-
-    struct cursor *c = scr->mode.altscreen ? &scr->saved_c : &scr->back_saved_c;
-
-    c->x = MIN(MAX(c->x, 0), width - 1);
-    c->y = MIN(MAX(c->y, 0), height - 1);
-    if (c->pending) c->x = width - 1;
-
-    if (scr->mode.altscreen) {
-        scr->c.x = MIN(MAX(scr->c.x, 0), width - 1);
-        scr->c.y = MIN(MAX(scr->c.y, 0), height - 1);
-        if (scr->c.pending) scr->c.x = width - 1;
-    }
 }
 
 static void resize_aux(struct screen *scr, ssize_t width, ssize_t height) {
@@ -748,6 +744,14 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
     ssize_t y = 0;
 
     if (screen) {
+        /* Relayout re-wraps every line, so we can drop forced character
+         * wrapping mode. For cursor line, it's mode is restored below. */
+        struct line *first = screen[0].line;
+        while (first && first->prev)
+            first = first->prev;
+        for (struct line *l = first; l; l = l->next)
+            l->cell_wrapped = false;
+
         /* Create cursor handles */
         struct line_handle prev_first_line = { .s = *screen };
         line_handle_add(&prev_first_line);
@@ -761,7 +765,7 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
 
         struct line *marked_cursor_line = cursor_handle.s.line;
         if (marked_cursor_line)
-            marked_cursor_line->at_cursor = true;
+            marked_cursor_line->cell_wrapped = true;
 
         struct cursor *saved_c = scr->mode.altscreen ? &scr->back_saved_c : &scr->saved_c;
         struct line_handle saved_cursor_handle = { .s = {
@@ -865,9 +869,6 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         line_handle_remove(&saved_cursor_handle);
         line_handle_remove(&prev_first_line);
 
-        if (marked_cursor_line)
-            marked_cursor_line->at_cursor = false;
-
 #if DEBUG_LINES
         assert(scr->top_line.s.line);
         assert(find_handle_in_line(&scr->top_line));
@@ -881,6 +882,15 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
 
     create_lines_range(&scr->main_screen, y ? screen[y - 1].line : NULL, NULL,
                        y, width, &ATTR_DEFAULT, height - y, &scr->top_line);
+
+#if DEBUG_LINES
+    for (ssize_t i = 0; i < height; i++) {
+        struct line_span *v = &screen[i];
+        if (!v->line || v->offset + v->width >= v->line->size)
+            continue;
+        assert(!v->line->cell_wrapped || (uintptr_t)(width - v->width) <= 1);
+    }
+#endif
 
     if (ret == stick_none && !lower_left->line)
         ret = stick_to_bottom;
