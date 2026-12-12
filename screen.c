@@ -276,6 +276,14 @@ static inline void screen_adjust_line(struct screen *scr, ssize_t y, ssize_t siz
     screen_adjust_line_ex(scr, get_current_screen(scr), y, size, size);
 }
 
+static inline struct line *screen_concat_line(struct screen *scr, struct line *current) {
+    selection_concat(&scr->sstate, current->prev, current);
+    struct line *new = concat_line(&scr->main_screen, current->prev, current);
+    if (UNLIKELY(new->selection_index))
+        selection_relocated(&scr->sstate, new);
+    return new;
+}
+
 static inline void screen_wrap(struct screen *scr, bool hard) {
     screen_autoprint(scr);
     bool moved = screen_index(scr);
@@ -312,13 +320,7 @@ static inline void screen_wrap(struct screen *scr, bool hard) {
     if (scr->c.y > 0)
         screen_adjust_line(scr, scr->c.y - 1, scr->width);
 
-    struct line *current = scr->screen[scr->c.y].line;
-
-    selection_concat(&scr->sstate, current->prev, current);
-
-    struct line *new = concat_line(&scr->main_screen, current->prev, current);
-    if (UNLIKELY(new->selection_index))
-        selection_relocated(&scr->sstate, new);
+    screen_concat_line(scr, scr->screen[scr->c.y].line);
 }
 
 void screen_ensure_new_paragraph(struct screen *scr) {
@@ -749,6 +751,16 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         struct line *first = screen[0].line;
         while (first && first->prev)
             first = first->prev;
+
+        /* Re-join wrapped, lines which were split by erase, since we cannot have
+         * empty line segments; this allows us to preserve reflow in those cases. */
+        for (struct line *ln = first; ln && ln->next; ) {
+            if (ln->wrapped && ln->next->size > 0 && ln->next->size <= MAX_LINE_LEN - ln->size)
+                ln = screen_concat_line(scr, ln->next);
+            else
+                ln = ln->next;
+        }
+
         for (struct line *l = first; l; l = l->next)
             l->cell_wrapped = false;
 
@@ -1020,8 +1032,16 @@ void screen_reset_margins(struct screen *scr) {
 
 static void prep_lines_erase(struct screen *scr, ssize_t xs, ssize_t ys, ssize_t xe, ssize_t ye) {
     ssize_t xs_val = xs, xe_val = xe;
-    if (!xs_val && ys < ye)
+    if (!xs_val && ys < ye) {
+        struct line *head = scr->screen[ys].line;
+        bool intermediate = scr->screen[ys].offset > 0;
+        /* We split a line at the beginning, since we cannot have
+         * empty line segments (it breaks rendering). But mark
+         * it as a continuation, so selection keeps working and
+         * we can correctly rejoin lines on resize for reflow. */
         screen_split_line_before(scr, ys);
+        head->wrapped |= intermediate;
+    }
 
     for (ssize_t i = ys; i < ye; i++) {
         screen_split_line_after(scr, i);
