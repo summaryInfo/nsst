@@ -215,8 +215,6 @@ ssize_t screen_dispatch_rep(struct screen *scr, int32_t rune, ssize_t rep);
 void screen_ensure_new_paragraph(struct screen *scr);
 void screen_cursor_line_set_prompt(struct screen *scr);
 void screen_cursor_line_set_cmd_start(struct screen *scr);
-void screen_begin_iter(struct screen *scr);
-void screen_end_iter(struct screen *scr);
 void screen_print_all(struct screen *scr);
 void screen_drain_scrolled(struct screen *scr);
 

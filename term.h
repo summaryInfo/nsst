@@ -81,8 +81,6 @@ struct screen *term_screen(struct term *term);
 
 void screen_span_width(struct screen *scr, struct line_span *pos);
 bool screen_redraw(struct screen *scr, bool blink_commited);
-void screen_begin_iter(struct screen *scr);
-void screen_end_iter(struct screen *scr);
 void screen_damage_lines(struct screen *scr, ssize_t ys, ssize_t yd);
 void screen_scroll_view(struct screen *scr, int16_t amount);
 struct line_span screen_view(struct screen *scr);
