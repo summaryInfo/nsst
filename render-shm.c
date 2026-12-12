@@ -129,7 +129,8 @@ bool shm_submit_screen(struct window *win, int16_t cur_x, ssize_t cur_y, bool cu
         struct rect l_bound = {-1, k, 0, 1};
 
         struct mouse_selection_iterator sel_it = selection_begin_iteration(term_get_sstate(win->term), &span);
-        bool last_selected = is_selected_prev(&sel_it, &span, win->c.width - 1);
+        bool last_selected = is_selected_prev(&sel_it, &span, span.width) &&
+                             is_selected_prev(&sel_it, &span, span.width - 1);
 
         if (k == cur_y) {
             beyond_eol = cur_x >= span.width;

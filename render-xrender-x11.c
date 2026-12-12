@@ -578,7 +578,8 @@ static bool prepare_multidraw(struct window *win, int16_t cur_x, ssize_t cur_y, 
         struct mouse_selection_iterator sel_it = selection_begin_iteration(term_get_sstate(win->term), &span);
 
         if (win->c.width > span.width && span.line->force_damage) {
-            bool selected = is_selected_prev(&sel_it, &span, win->c.width - 1);
+            bool selected = is_selected_prev(&sel_it, &span, span.width) &&
+                            is_selected_prev(&sel_it, &span, span.width - 1);
             struct attr attr = *attr_pad(span.line);
             color_t bg = describe_bg(&attr, &win->cfg, &win->rcstate, selected);
 
