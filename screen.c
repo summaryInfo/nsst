@@ -290,7 +290,7 @@ static bool should_force_wrap(struct screen *scr, struct line *cur) {
         return true;
 
     ssize_t usable = ATTRID_MAX - ATTRID_FIRST_REAL;
-    ssize_t attrs = attr_count(prev) + MAX(attr_count(cur), scr->width);
+    ssize_t attrs = attr_count(prev) + attr_count(cur) + scr->width;
     return UNLIKELY(attrs > usable);
 }
 
