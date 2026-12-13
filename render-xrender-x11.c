@@ -577,22 +577,34 @@ static bool prepare_multidraw(struct window *win, int16_t cur_x, ssize_t cur_y, 
 
         struct mouse_selection_iterator sel_it = selection_begin_iteration(term_get_sstate(win->term), &span);
 
-        if (win->c.width > span.width && span.line->force_damage) {
-            bool selected = is_selected_prev(&sel_it, &span, span.width) &&
-                            is_selected_prev(&sel_it, &span, span.width - 1);
-            struct attr attr = *attr_pad(span.line);
-            color_t bg = describe_bg(&attr, &win->cfg, &win->rcstate, selected);
+        if (win->c.width > span.width) {
+            bool pad_dirty = span.line->force_damage;
+            if (!pad_dirty) {
+                for (ssize_t i = 0; i < MIN(win->c.width, span.width); i++) {
+                    if (!view_cell(&span, i)->drawn) {
+                        pad_dirty = true;
+                        break;
+                    }
+                }
+            }
 
-            push_element(&rctx.background_buf, &(struct element) {
-                .x = win->cfg.border.left + span.width * win->char_width,
-                .y = win->cfg.border.top + k * (win->char_height + win->char_depth),
-                .color = bg,
-                .width = (win->c.width - span.width) * win->char_width,
-                .height = win->char_height + win->char_depth,
-            });
+            if (pad_dirty) {
+                bool selected = is_selected_prev(&sel_it, &span, span.width) &&
+                                is_selected_prev(&sel_it, &span, span.width - 1);
+                struct attr attr = *attr_pad(span.line);
+                color_t bg = describe_bg(&attr, &win->cfg, &win->rcstate, selected);
 
-            next_dirty = true;
-            first_in_line = false;
+                push_element(&rctx.background_buf, &(struct element) {
+                    .x = win->cfg.border.left + span.width * win->char_width,
+                    .y = win->cfg.border.top + k * (win->char_height + win->char_depth),
+                    .color = bg,
+                    .width = (win->c.width - span.width) * win->char_width,
+                    .height = win->char_height + win->char_depth,
+                });
+
+                next_dirty = true;
+                first_in_line = false;
+            }
         }
 
         if (cur_y == k) {
@@ -606,7 +618,7 @@ static bool prepare_multidraw(struct window *win, int16_t cur_x, ssize_t cur_y, 
             *cursor &= dirty;
         }
 
-        for (int16_t i = MIN(win->c.width, span.width) - 1; i >= 0; i--) {
+        for (ssize_t i = MIN(win->c.width, span.width) - 1; i >= 0; i--) {
             struct cell *pcell = view_cell(&span, i);
             struct cell cel = *pcell;
             pcell->drawn = true;
