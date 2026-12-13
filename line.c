@@ -526,6 +526,23 @@ void fill_cells(struct cell *dst, struct cell c, ssize_t width) {
 #endif
 }
 
+bool has_dirty_cells(const struct cell *cells, ssize_t width) {
+    ssize_t i = 0;
+#if defined(__SSE2__)
+    static_assert(sizeof(struct cell) == sizeof(uint32_t), "Wrong size of cell");
+    const __m128i drawn_bit = _mm_set1_epi32((int32_t)((uint32_t)1 << 19));
+    for (; i + 4 <= width; i += 4) {
+        __m128i v = _mm_loadu_si128((const __m128i *)(cells + i));
+        if (_mm_movemask_ps((__m128)_mm_cmpeq_epi32(_mm_and_si128(v, drawn_bit), _mm_setzero_si128())))
+            return true;
+    }
+#endif
+    for (; i < width; i++)
+        if (!cells[i].drawn)
+            return true;
+    return false;
+}
+
 HOT
 void copy_utf32_to_cells(struct cell *dst, const uint32_t *src, const uint32_t *end, uint32_t attrid) {
     uint32_t *restrict dstp = (uint32_t *)dst;

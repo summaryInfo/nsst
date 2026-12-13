@@ -143,6 +143,7 @@ struct line *concat_line(struct screen_storage *screen, struct line *src1, struc
 void optimize_line(struct screen_storage *screen, struct line *src);
 void copy_line(struct line *dst, ssize_t dx, struct line *src, ssize_t sx, ssize_t len);
 void fill_cells(struct cell *dst, struct cell c, ssize_t width);
+bool has_dirty_cells(const struct cell *cells, ssize_t width);
 void copy_utf32_to_cells(struct cell *dst, const uint32_t *src, const uint32_t *end, uint32_t attrid);
 void copy_ascii_to_cells(struct cell *dst, const uint8_t *src, const uint8_t *end, uint32_t attrid);
 void free_line(struct screen_storage *screen, struct line *line);

@@ -578,15 +578,8 @@ static bool prepare_multidraw(struct window *win, int16_t cur_x, ssize_t cur_y, 
         struct mouse_selection_iterator sel_it = selection_begin_iteration(term_get_sstate(win->term), &span);
 
         if (win->c.width > span.width) {
-            bool pad_dirty = span.line->force_damage;
-            if (!pad_dirty) {
-                for (ssize_t i = 0; i < MIN(win->c.width, span.width); i++) {
-                    if (!view_cell(&span, i)->drawn) {
-                        pad_dirty = true;
-                        break;
-                    }
-                }
-            }
+            bool pad_dirty = span.line->force_damage ||
+                             has_dirty_cells(view_cell(&span, 0), span.width);
 
             if (pad_dirty) {
                 bool selected = is_selected_prev(&sel_it, &span, span.width) &&
