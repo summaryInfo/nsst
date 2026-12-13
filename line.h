@@ -38,17 +38,26 @@ extern const struct attr default_attr__;
 
 #define ATTR_DEFAULT default_attr__
 #define MKCELL(c, a) ((struct cell) {.ch = (c), .attrid = (a)})
-#define ATTRID_MAX 4096
+
+#define CELL_ATTR_BITS 12
+#define CELL_CH_BITS (32 - CELL_ATTR_BITS - 1)
+#define CELL_ATTR_SHIFT (CELL_CH_BITS + 1)
+
+#define ATTRID_MAX (1U << CELL_ATTR_BITS)
+#define ATTR_TABLE_MAX (ATTRID_MAX - ATTRID_FIRST_REAL)
+
 #define ATTRID_DEFAULT 0
 #define ATTRID_FIRST_REAL 1
 #define URI_BITS 22
 #define URI_MAX (1 << URI_BITS)
 
 struct cell {
-    uint32_t ch : 19;
+    uint32_t ch : CELL_CH_BITS;
     uint32_t drawn : 1;
-    uint32_t attrid : 12;
+    uint32_t attrid : CELL_ATTR_BITS;
 };
+
+static_assert(CELL_CH_BITS + 1 + CELL_ATTR_BITS == 8 * sizeof(uint32_t), "Cell must pack into 32 bits");
 
 #define UNDERLINE_NONE 0
 #define UNDERLINE_SINGLE 1
@@ -127,7 +136,7 @@ struct line {
     int32_t size;
     int32_t caps;
     uint32_t selection_index;
-    uint16_t pad_attrid : 12;
+    uint16_t pad_attrid : CELL_ATTR_BITS;
     bool force_damage;
     bool wrapped : 1;
     bool sh_ps1_start : 1;

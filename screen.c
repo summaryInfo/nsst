@@ -289,9 +289,8 @@ static bool should_force_wrap(struct screen *scr, struct line *cur) {
     if (UNLIKELY(prev->size + cur->size > MAX_LINE_LEN))
         return true;
 
-    ssize_t usable = ATTRID_MAX - ATTRID_FIRST_REAL;
     ssize_t attrs = attr_count(prev) + attr_count(cur) + scr->width;
-    return UNLIKELY(attrs > usable);
+    return UNLIKELY(attrs > ATTR_TABLE_MAX);
 }
 
 static inline void screen_wrap(struct screen *scr, bool hard) {

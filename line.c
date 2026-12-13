@@ -49,12 +49,12 @@ static struct line_attr *xzalloc_attrtab(size_t caps) {
     struct line_attr *tab = xzalloc(sizeof *tab + caps * sizeof *tab->data);
     tab->caps = caps;
 
-    /* At max size the last slot would map to ATTRID_MAX, which wraps around
-     * to ATTRID_DEFAULT when stored - and only the default attribute itself
-     * could ever match it, while it never gets inserted. So keep the default
-     * attribute there to reserve the slot without a per-probe check. */
+    /* At max size the top ATTRID_FIRST_REAL slots map to ids that would wrap,
+     * so mark them as used by setting them to the attribute which never gets
+     * inserted directly (ATTRID_DEFAULT). */
     if (UNLIKELY(caps == ATTRID_MAX))
-        tab->data[ATTRID_MAX - 1] = ATTR_DEFAULT;
+        for (size_t i = caps - ATTRID_FIRST_REAL; i < caps; i++)
+            tab->data[i] = ATTR_DEFAULT;
 
     return tab;
 }
@@ -534,7 +534,7 @@ bool has_dirty_cells(const struct cell *cells, ssize_t width) {
     ssize_t i = 0;
 #if defined(__SSE2__)
     static_assert(sizeof(struct cell) == sizeof(uint32_t), "Wrong size of cell");
-    const __m128i drawn_bit = _mm_set1_epi32((int32_t)((uint32_t)1 << 19));
+    const __m128i drawn_bit = _mm_set1_epi32((int32_t)((uint32_t)1 << CELL_CH_BITS));
     for (; i + 4 <= width; i += 4) {
         __m128i v = _mm_loadu_si128((const __m128i *)(cells + i));
         if (_mm_movemask_ps((__m128)_mm_cmpeq_epi32(_mm_and_si128(v, drawn_bit), _mm_setzero_si128())))
@@ -550,7 +550,7 @@ bool has_dirty_cells(const struct cell *cells, ssize_t width) {
 HOT
 void copy_utf32_to_cells(struct cell *dst, const uint32_t *src, const uint32_t *end, uint32_t attrid) {
     uint32_t *restrict dstp = (uint32_t *)dst;
-    attrid <<= 20;
+    attrid <<= CELL_ATTR_SHIFT;
 
     if (UNLIKELY(end - src < 4))
         goto short_copy;
@@ -627,7 +627,7 @@ static inline __m128i unpack_u8x4_to_cells(const void *pdata, __m128i zero, __m1
 HOT
 void copy_ascii_to_cells(struct cell *dst, const uint8_t *src, const uint8_t *end, uint32_t attrid) {
     uint32_t *restrict dstp = (uint32_t *)dst;
-    attrid <<= 20;
+    attrid <<= CELL_ATTR_SHIFT;
 
     if (UNLIKELY(end - src < 4))
         goto short_copy;
