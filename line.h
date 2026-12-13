@@ -92,6 +92,7 @@ struct attr {
 
 struct line_attr {
     ssize_t caps;
+    ssize_t count;
     // TODO Make this refcounted
     struct attr data[];
 };
@@ -283,6 +284,10 @@ static inline const struct attr *line_attr(struct line *ln, uint32_t attrid) {
 
 static inline const struct attr *attr_pad(struct line *ln) {
     return line_attr(ln, ln->pad_attrid);
+}
+
+static inline ssize_t attr_count(const struct line *ln) {
+    return ln->attrs ? ln->attrs->count : 0;
 }
 
 static inline uint32_t attrid_at(struct line *ln, ssize_t x) {

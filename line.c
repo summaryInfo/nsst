@@ -66,6 +66,7 @@ static uint32_t insert_attr(struct line_attr *tab, const struct attr *attr, uint
         struct attr *pattr = &tab->data[i];
         if (attr_empty(pattr)) {
             *pattr = *attr;
+            tab->count++;
             return i + ATTRID_FIRST_REAL;
         } else if (attr_eq_prot(pattr, attr)) {
             return i + ATTRID_FIRST_REAL;

@@ -283,6 +283,17 @@ static inline struct line *screen_concat_line(struct screen *scr, struct line *c
     return new;
 }
 
+static bool should_force_wrap(struct screen *scr, struct line *cur) {
+    struct line *prev = cur->prev;
+
+    if (UNLIKELY(prev->size + cur->size > MAX_LINE_LEN))
+        return true;
+
+    ssize_t usable = ATTRID_MAX - ATTRID_FIRST_REAL;
+    ssize_t attrs = attr_count(prev) + MAX(attr_count(cur), scr->width);
+    return UNLIKELY(attrs > usable);
+}
+
 static inline void screen_wrap(struct screen *scr, bool hard) {
     screen_autoprint(scr);
     bool moved = screen_index(scr);
@@ -306,10 +317,9 @@ static inline void screen_wrap(struct screen *scr, bool hard) {
 
     if (scr->screen[scr->c.y].offset) return;
 
-    /* If paragraph is too long, force hard wrap */
-
-    if (scr->screen[scr->c.y].line->prev->size +
-            scr->screen[scr->c.y].line->size > MAX_LINE_LEN) {
+    /* If the paragraph is too long, or merging may lead
+     * to attribute table overflow, force hard wrap */
+    if (should_force_wrap(scr, scr->screen[scr->c.y].line)) {
         scr->screen[scr->c.y].line->prev->wrapped = true;
         return;
     }
@@ -754,7 +764,7 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         /* Re-join wrapped, lines which were split by erase, since we cannot have
          * empty line segments; this allows us to preserve reflow in those cases. */
         for (struct line *ln = first; ln && ln->next; ) {
-            if (ln->wrapped && ln->next->size > 0 && ln->next->size <= MAX_LINE_LEN - ln->size) {
+            if (ln->wrapped && ln->next->size > 0 && !should_force_wrap(scr, ln->next)) {
                 struct line *merged = screen_concat_line(scr, ln->next);
                 if (ln == first)
                     first = merged;
