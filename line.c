@@ -264,8 +264,9 @@ struct line *realloc_line(struct screen_storage *screen, struct line *line, ssiz
 static void optimize_attributes(struct line *line) {
     if (!line->attrs) return;
 
-    unsigned long used[(MAX_EXTRA_PALETTE + 1)/LONG_BITS];
-    ssize_t max_elem = (line->attrs->caps + 1 + LONG_BITS - 1)/LONG_BITS;
+    unsigned long used[(MAX_EXTRA_PALETTE + 1 + LONG_BITS - 1)/LONG_BITS];
+    ssize_t max_elem = MIN((ssize_t)(sizeof used / sizeof used[0]),
+                           (line->attrs->caps + 1 + LONG_BITS - 1)/LONG_BITS);
 
     memset(used, 0, max_elem*sizeof *used);
 
