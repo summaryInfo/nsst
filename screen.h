@@ -354,13 +354,15 @@ static inline void screen_print_cursor_line(struct screen *scr) {
 
 static inline void screen_precompose_at_cursor(struct screen *scr, uint32_t ch) {
     struct line_span *cview = &scr->screen[scr->c.y];
-    if (cview->width <= scr->c.x) return;
 
-    struct cell *cel = view_cell(cview, scr->c.x);
+    /* Cursor is placed on the next cell, unless for pending wrap */
+    ssize_t base_x = scr->c.x - !scr->c.pending;
+    if (base_x < 0 || cview->width <= base_x) return;
 
-    /* Step back to previous cell */
-    if (scr->c.x) cel--;
-    if (!cel->ch && scr->c.x > 1 && cell_wide(cel - 1)) cel--;
+    struct cell *cel = view_cell(cview, base_x);
+
+    /* Back off for the wide glyph */
+    if (!cel->ch && base_x && cell_wide(cel - 1)) cel--;
 
     ch = try_precompose(cell_get(cel), ch);
 
