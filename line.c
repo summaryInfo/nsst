@@ -461,8 +461,10 @@ void HOT copy_line(struct line *dst, ssize_t dx, struct line *src, ssize_t sx, s
             c = *sc++;
             c.drawn = 0;
             if (is_real_attribute(c.attrid)) {
-                if (UNLIKELY(c.attrid != previd))
+                if (UNLIKELY(c.attrid != previd)) {
                     newid = alloc_attr(dst, &src->attrs->data[c.attrid - ATTRID_FIRST_REAL]);
+                    previd = c.attrid;
+                }
                 c.attrid = newid;
             }
             *dc++ = c;
