@@ -755,9 +755,12 @@ enum stick_view resize_main_screen(struct screen *scr, ssize_t width, ssize_t he
         /* Re-join wrapped, lines which were split by erase, since we cannot have
          * empty line segments; this allows us to preserve reflow in those cases. */
         for (struct line *ln = first; ln && ln->next; ) {
-            if (ln->wrapped && ln->next->size > 0 && ln->next->size <= MAX_LINE_LEN - ln->size)
-                ln = screen_concat_line(scr, ln->next);
-            else
+            if (ln->wrapped && ln->next->size > 0 && ln->next->size <= MAX_LINE_LEN - ln->size) {
+                struct line *merged = screen_concat_line(scr, ln->next);
+                if (ln == first)
+                    first = merged;
+                ln = merged;
+            } else
                 ln = ln->next;
         }
 
