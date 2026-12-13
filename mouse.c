@@ -957,8 +957,9 @@ static void update_active_uri(struct screen *scr, struct window *win, struct mou
 
         struct line_span pos = screen_view(scr);
         screen_span_shift_n(scr, &pos, y);
+        screen_span_width(scr, &pos);
 
-        if (pos.offset + x < pos.line->size)
+        if (x < pos.width && pos.offset + x < pos.line->size)
             uri = attr_at(pos.line, pos.offset + x)->uri;
     }
 
