@@ -1147,7 +1147,8 @@ void mouse_handle_input(struct term *term, struct mouse_event ev) {
 
     if (!override_active || force_mouse_mask == UINT32_MAX)
         force_mouse_mask = 0;
-    if (reported == 2)
+    if (reported == 2 || (reported == 1 && (loc->mouse_mode == mouse_mode_drag ||
+                                            loc->mouse_mode == mouse_mode_motion)))
         return;
 
     switch (ev.event) {
