@@ -583,7 +583,7 @@ static bool prepare_multidraw(struct window *win, int16_t cur_x, ssize_t cur_y, 
 
             if (pad_dirty) {
                 bool selected = is_selected_prev(&sel_it, &span, span.width) &&
-                                is_selected_prev(&sel_it, &span, span.width - 1);
+                                (!span.width || is_selected_prev(&sel_it, &span, span.width - 1));
                 struct attr attr = *attr_pad(span.line);
                 color_t bg = describe_bg(&attr, &win->cfg, &win->rcstate, selected);
 
