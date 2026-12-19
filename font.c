@@ -40,6 +40,7 @@ struct face {
     uint16_t size;
     bool has_transform;
     FT_Matrix transform;
+    FT_Int32 load_flags;
     char file[];
 };
 
@@ -105,6 +106,19 @@ void free_font(struct font *font) {
     }
 }
 
+static FT_Int32 fc_hint_flags(FcPattern *pat) {
+    FcValue hinting, style;
+    if (FcPatternGet(pat, FC_HINTING, 0, &hinting) == FcResultMatch && !hinting.u.b)
+        return FT_LOAD_NO_HINTING;
+    if (FcPatternGet(pat, FC_HINT_STYLE, 0, &style) != FcResultMatch)
+        return 0; /* Xft defaults to full hinting when unset */
+    if (style.u.i == FC_HINT_NONE)
+        return FT_LOAD_NO_HINTING;
+    if (style.u.i < FC_HINT_FULL)
+        return FT_LOAD_TARGET_LIGHT;
+    return 0;
+}
+
 static bool load_append_fonts(struct font *font, struct face_list *faces, struct pattern_holder pats, double override_pixsize) {
     size_t new_size = faces->length + pats.length;
     adjust_buffer((void **)&faces->faces, &faces->caps, new_size, sizeof(faces->faces[0]));
@@ -151,6 +165,8 @@ static bool load_append_fonts(struct font *font, struct face_list *faces, struct
             newface->transform.yx = (FT_Fixed)(matrix.u.m->yx * 0x10000L);
             newface->transform.yy = (FT_Fixed)(matrix.u.m->yy * 0x10000L);
         }
+
+        newface->load_flags = fc_hint_flags(pats.pats[i]);
 
         newface->head.hash = hash64((char *)&newface->len, newface->len);
         ht_head_t **pfound = ht_lookup_ptr_face(&faces->face_ht, &newface->head);
@@ -508,27 +524,28 @@ static struct glyph *font_render_glyph(struct font *font, enum pixel_mode ord, u
     if (UNLIKELY(!faces->length)) return NULL;
 
     int glyph_index = 0;
-    FT_Face face = faces->faces[0]->face;
+    struct face *fontface = faces->faces[0];
     for (size_t i = 0; !glyph_index && i < faces->length; i++)
         if ((glyph_index = FT_Get_Char_Index(faces->faces[i]->face, ch)))
-            face = faces->faces[i]->face;
+            fontface = faces->faces[i];
     if (!glyph_index && font->allow_subst_font) {
         size_t oldlen = faces->length;
         add_font_substitute(font, faces, attr, ch);
         for (size_t i = oldlen; !glyph_index && i < faces->length; i++)
             if ((glyph_index = FT_Get_Char_Index(faces->faces[i]->face, ch)))
-                face = faces->faces[i]->face;
+                fontface = faces->faces[i];
     }
 
     bool ordv = ord == pixmode_bgrv || ord == pixmode_rgbv;
     bool ordrev = ord == pixmode_rgb || ord == pixmode_rgbv;
     bool lcd = ord != pixmode_mono;
 
-    FT_Int32 load_flags = FT_LOAD_DEFAULT | FT_LOAD_NO_SVG;
+    FT_Face face = fontface->face;
+    FT_Int32 load_flags = fontface->load_flags | FT_LOAD_NO_SVG;
     FT_Int32 render_mode = FT_RENDER_MODE_NORMAL;
-    if (FT_HAS_COLOR(face))
+    if (FT_HAS_COLOR(face)) {
         load_flags |= FT_LOAD_COLOR;
-    else if (lcd) {
+    } else if (lcd && FT_LOAD_TARGET_MODE(load_flags) == 0) {
         load_flags |= ordv ? FT_LOAD_TARGET_LCD_V : FT_LOAD_TARGET_LCD;
         render_mode = ordv ? FT_RENDER_MODE_LCD_V : FT_RENDER_MODE_LCD;
     }
