@@ -220,6 +220,11 @@ static bool load_face_list(struct font *font, struct face_list* faces, const cha
     for (char *tok = strtok(tmp, ","); tok; tok = strtok(NULL, ",")) {
         FcPattern *final_pat = NULL;
         FcPattern *pat = FcNameParse((FcChar8*) tok);
+        if (!pat) {
+            warn("Can't parse font pattern: '%s'", tok);
+            continue;
+        }
+
         FcPatternAddDouble(pat, FC_DPI, font->dpi);
         if (font->force_scalable)
             FcPatternAddBool(pat, FC_SCALABLE, FcTrue);
@@ -334,6 +339,9 @@ struct font *create_font(const char* descr, double size, double dpi, double gamm
 
     if (has_svg)
         warn("Font '%s' contains SVG glyphs and might be rendered incorrectly", descr);
+
+    if (font->face_types[face_normal].length == 0)
+        die("Can't load any font matching: '%s'", descr);
 
     /* If can't find suitable, use 13 by default */
     if (font->pixel_size == 0)
