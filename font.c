@@ -569,8 +569,8 @@ static struct glyph *font_render_glyph(struct font *font, enum pixel_mode ord, u
     glyph->y = face->glyph->bitmap_top;
     glyph->width = face->glyph->bitmap.width;
     glyph->height = face->glyph->bitmap.rows;
-    glyph->x_off = face->glyph->advance.x/64.;
-    glyph->y_off = face->glyph->advance.y/64.;
+    glyph->x_off = (face->glyph->advance.x + 31)/64.;
+    glyph->y_off = (face->glyph->advance.y + 31)/64.;
     glyph->stride = stride;
     glyph->pixmode = ord;
     glyph->id = 0;
